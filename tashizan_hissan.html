@@ -198,14 +198,14 @@ html.embed .app-header,html.embed .input-area{display:none !important;}
 <div class="input-area">
   <div class="input-row">
     <label>たされる数：</label>
-    <input type="number" id="inp-a" class="num-input" value="35" min="1" max="999">
+    <input type="number" id="inp-a" class="num-input" value="35" min="0" max="999" step="1">
     <span class="plus-label">＋</span>
     <label>たす数：</label>
-    <input type="number" id="inp-b" class="num-input" value="12" min="1" max="999">
+    <input type="number" id="inp-b" class="num-input" value="12" min="0" max="999" step="1">
     <button class="gen-btn" onclick="generateFromInput()">説明生成 ▶</button>
     <button class="settings-open-btn" onclick="openSettingsModal()" title="せっていをひらく">⚙ 設定</button>
   </div>
-  <div id="err-msg" class="err-msg">1〜999の整数を入力してください</div>
+  <div id="err-msg" class="err-msg">0〜999の整数を入力してください</div>
 </div>
 
 <!-- 設定モーダルダイアログ -->
@@ -217,6 +217,14 @@ html.embed .app-header,html.embed .input-area{display:none !important;}
     </div>
     <div class="modal-body">
       <div class="setting-section"><div class="setting-title">✏ 筆記の見せ方</div><p class="setting-desc">えんぴつで書く／すぐ表示は下のボタンで切り替えできます。</p><button type="button" class="setting-btn" id="writing-sounds" aria-pressed="true">筆記の効果音 ON</button></div>
+      <div class="setting-section">
+        <div class="setting-title">✏️ くり上がりの書く順番</div>
+        <div class="setting-desc">はじめて学ぶときは2けたの数から。慣れたら、先に小さい1を書きます。</div>
+        <div class="setting-options">
+          <button type="button" class="setting-btn" id="carry-write-split" onclick="setCarryWriteMode('split')" aria-pressed="true">2けたを書いてから分ける</button>
+          <button type="button" class="setting-btn" id="carry-write-direct" onclick="setCarryWriteMode('direct')" aria-pressed="false">先に小さい1を書く</button>
+        </div>
+      </div>
       <!-- 補助計算の位置 -->
       <div class="setting-section">
         <div class="setting-title">✏️ くり上がりの位置（補助計算）</div>
@@ -345,9 +353,9 @@ html.embed .app-header,html.embed .input-area{display:none !important;}
 
 </div></div><!-- /#stage /#stage-wrap -->
 
-<script src="js/pencil-strokes.js"></script>
-<script src="js/pencil-sounds.js"></script>
-<script src="js/pencil-ink.js"></script>
+<script src="js/pencil-strokes.js?v=a814b4f01ec0"></script>
+<script src="js/pencil-sounds.js?v=982424032215"></script>
+<script src="js/pencil-ink.js?v=d0d09ab0ec07"></script>
 <script>
 // ============================================================
 // SVG ユーティリティ
@@ -760,13 +768,17 @@ function drawHissan(svgEl,state){
 
   // くり上がり：数字「1」自体は showCarryJ/showCarryH が true の間ずっと表示するが、
   // ポップ（拡大縮小）アニメーションは carryJPop/carryHPop が true の最初の1ステップだけ再生する
+  if(S.showCarryS&&S.has4) {
+    const isAnsSub=(CARRY_POS_MODE==='ans-sub');
+    const ct=txt('1',isAnsSub?HSX+11:HSX,isAnsSub?HLINE_Y+13:HCARRY_Y,isAnsSub?13:19,'bold','#e74c3c');ct.id='hs-carryS';
+  }
   if(S.showCarryJ) {
     const isAnsSub = (CARRY_POS_MODE === 'ans-sub');
     const cx = isAnsSub ? (HJX + 11) : HJX;
     const cy = isAnsSub ? (HLINE_Y + 13) : HCARRY_Y;
     const fs = isAnsSub ? 13 : 19;
     const ct = mk('text',{x:cx,y:cy,'font-size':fs,'font-weight':'bold',fill:'#e74c3c','text-anchor':'middle','font-family':'Noto Sans JP,sans-serif'},svgEl);
-    ct.textContent='1';
+    ct.textContent='1';ct.id='hs-carryJ';
     if(S.carryJPop) ct.setAttribute('class','pop-in');
   }
   if(S.showCarryH&&(S.has3||S.has4)) {
@@ -775,7 +787,7 @@ function drawHissan(svgEl,state){
     const cy = isAnsSub ? (HLINE_Y + 13) : HCARRY_Y;
     const fs = isAnsSub ? 13 : 19;
     const ct = mk('text',{x:cx,y:cy,'font-size':fs,'font-weight':'bold',fill:'#e74c3c','text-anchor':'middle','font-family':'Noto Sans JP,sans-serif'},svgEl);
-    ct.textContent='1';
+    ct.textContent='1';ct.id='hs-carryH';
     if(S.carryHPop) ct.setAttribute('class','pop-in');
   }
 
@@ -785,8 +797,8 @@ function drawHissan(svgEl,state){
   //  はみ出すように見せる。後でくり上がりアニメーションがこれを2つに割る）
   function tempPair(raw,cx,id){
     const tens=Math.floor(raw/10),ones=raw%10,off=11;
-    const t1=txt(String(tens),cx-off,HROW3_Y,34,'bold','#1a7f37');t1.id=id+'-tens';
-    const t2=txt(String(ones),cx+off,HROW3_Y,34,'bold','#1a7f37');t2.id=id+'-ones';
+    const t1=txt(String(tens),cx-off,HROW3_Y,34,'bold','#1a7f37');t1.id=id+'-tens';t1.setAttribute('data-ink-temporary','true');
+    const t2=txt(String(ones),cx+off,HROW3_Y,34,'bold','#1a7f37');t2.id=id+'-ones';t2.setAttribute('data-ink-temporary','true');
   }
   if(S.showAnsITemp) tempPair(S.iSum,HIX,'hs-ansI');
   else if(S.showAnsI) txt(S.iAns,HIX,HROW3_Y,34,'bold','#1a7f37');
@@ -798,7 +810,7 @@ function drawHissan(svgEl,state){
 
   // 完成枠（答えの行のマスにぴったり重ねる）
   if(S.ansBox){
-    const bx=S.has4?16:(S.has3?54:92);
+    const bx=S.has4?16:(S.has3?54:(S.has2?92:130));
     mk('rect',{x:bx+1,y:HLINE_Y+1,width:168-bx-2,height:HG-2,
       fill:'none',stroke:'#1a7f37','stroke-width':2.5,rx:6},svgEl);
   }
@@ -980,7 +992,7 @@ function toSpeechText(html){
   s=s.replace(/<br\s*\/?>/gi,'。');     // 改行は「、」のように一拍おく
   s=s.replace(/<[^>]+>/g,'');           // 残りのタグは除去
   // 読み間違えやすい言葉は先に決まった読みへ置き換える（数字変換より前に処理する）
-  s=s.replace(/1つ/g,'ひとつ');
+  s=s.replace(/1つ/g,'ひとつ').replace(/1けた/g,'ひとけた').replace(/2けた/g,'ふたけた').replace(/3けた/g,'さんけた').replace(/位/g,'くらい').replace(/以上/g,'いじょう');
   s=s.replace(/10こ/g,'じゅっこ');
   s=s.replace(/10本/g,'じゅっぽん');
   s=s.replace(/くり上/g,'くりあ');
@@ -1035,6 +1047,8 @@ function toggleVoice(){
     window.speechSynthesis.cancel();
   }
 }
+let CARRY_WRITE_MODE='split'; // 'direct': 先に小さい1、次にその位の答えを書く
+try{if(localStorage.getItem('tashizan_carry_write')==='direct')CARRY_WRITE_MODE='direct';}catch(e){}
 let CARRY_POS_MODE='top'; // 'top'：上のマス（たす数の上）／'ans-sub'：直線の下（答えマスの右上・小さく）
 try{
   const savedCarryPos=localStorage.getItem('tashizan_carry_pos');
@@ -1087,6 +1101,7 @@ function buildSteps(){
 
   // 表示する列の判定
   // has3: 百の位の列が必要（入力が3桁、または答えが3桁以上）
+  const has2=numA>=10||numB>=10||ans>=10;
   const has3=(aH>0||bH>0||ans>=100);
   // has4: 千の位の列が必要（答えが4桁、つまり1000以上）
   const has4=(ans>=1000);
@@ -1097,11 +1112,11 @@ function buildSteps(){
   const hBase={
     aS:0,aH,aJ,aI,bS:0,bH,bJ,bI,maxDigits,
     iSum,jRaw,hRaw, // くり上がり前の「2桁になってしまう」生の合計（くり上がり説明の表示用）
-    iAns,jAns,hAns,sAns,has3,has4,
+    iAns,jAns,hAns,sAns,has2,has3,has4,
     showAS:false,showAH:false,showAJ:false,showAI:false,
     showBS:false,showBH:false,showBJ:false,showBI:false,
     showPlus:false,showLine:false,
-    showCarryJ:false,showCarryH:false,
+    showCarryJ:false,showCarryH:false,showCarryS:false,
     carryJPop:false,carryHPop:false, // trueの間だけpop-inアニメを再生（くり上がり直後の1ステップのみ）
     showAnsI:false,showAnsJ:false,showAnsH:false,showAnsS:false,
     showAnsITemp:false,showAnsJTemp:false,showAnsHTemp:false, // くり上がり前：答え欄に2桁の生の合計を表示する
@@ -1115,7 +1130,7 @@ function buildSteps(){
     juuB:{count:0,alpha:1,hl:null},   ichiB:{count:0,alpha:1,hl:null},
     senAns:{count:0,alpha:1,hl:null}, hyakuAns:{count:0,alpha:1,hl:null},
     juuAns:{count:0,alpha:1,hl:null}, ichiAns:{count:0,alpha:1,hl:null},
-    markJ:{show:false,alpha:1}, markH:{show:false,alpha:1}, // じゅう／ひゃくのヘッダー上に残るくり上がりマーク
+    markJ:{show:false,alpha:1}, markH:{show:false,alpha:1}, markS:{show:false,alpha:1}, // じゅう／ひゃくのヘッダー上に残るくり上がりマーク
     showAnsRow:false
   };
 
@@ -1146,8 +1161,8 @@ function buildSteps(){
     list.push(p);
   }
 
-  // 十の位A
-  {
+  // 十の位A（存在する桁だけ書く）
+  if(aDigits>=2){
     const p=prev();
     p.title=`<span class="jc">${aJ}</span> を書く（じゅうのくらい）`;
     p.desc=`<span class="jc">じゅうのくらい</span>の <span class="jc">${aJ}</span> を書きます。`;
@@ -1192,8 +1207,8 @@ function buildSteps(){
     list.push(p);
   }
 
-  // 十の位B
-  {
+  // 十の位B（存在する桁だけ書く）
+  if(bDigits>=2){
     const p=prev();
     p.title=`<span class="jc">${bJ}</span> を書く（じゅうのくらい）`;
     p.desc=`たす数の <span class="jc">じゅうのくらい</span> の <span class="jc">${bJ}</span> を書きます。`;
@@ -1233,7 +1248,7 @@ function buildSteps(){
     p.title=`いちのくらいの けいさん：${aI}＋${bI}＝${iSum}`;
     p.desc=`<span class="ic">いちのくらい</span>を けいさんします。<br>`
       +`<span class="ic">${aI} ＋ ${bI} ＝ ${iSum}</span><br>`
-      +(hasCarryI?`10より おおきいので <span class="cc">くり上がり</span> があります。`
+      +(hasCarryI?`10以上なので <span class="cc">くり上がり</span> があります。`
                :`答えの いちのくらいは <span class="ic">${iAns}</span> です。`);
     p.h.hlIchi=true;p.h.hlColIchi=true;
     if(hasCarryI)p.h.showAnsITemp=true; else p.h.showAnsI=true;
@@ -1273,14 +1288,14 @@ function buildSteps(){
     const destFontSize = isAnsSub ? 13 : 19;
     p.hissanSplit={raw:iSum,colX:HIX,destX,destY,destFontSize,idSuffix:'I'};
     p.t.ichiAns={count:iAns,alpha:1,hl:null};
-    p.t.juuAns={count:1,alpha:1,hl:'#e74c3c'};
+    p.t.juuAns={count:0,alpha:1,hl:null};
     p.t.markJ={show:true,alpha:1}; // くり上がりは、まだ使われていないのでしっかり表示
     p.anim='carry-i';
     list.push(p);
   }
 
   // 十の位計算
-  {
+  if(has2){
     const p=prev();
     const isAnsSub = (CARRY_POS_MODE === 'ans-sub');
     let titleStr, descMiddle;
@@ -1301,7 +1316,7 @@ function buildSteps(){
     p.title = titleStr;
     p.desc = `<span class="jc">じゅうのくらい</span>を けいさんします。<br>`
       + descMiddle
-      +(hasCarryJ?`<br>10より おおきいので <span class="cc">くり上がり</span> があります。`:'');
+      +(hasCarryJ?`<br>10以上なので <span class="cc">くり上がり</span> があります。`:'');
     p.h.hlIchi=false;p.h.hlJuu=true;p.h.hlColIchi=false;p.h.hlColJuu=true;
     if(hasCarryJ&&has3)p.h.showAnsJTemp=true; else p.h.showAnsJ=true;
     p.h.carryJPop=false; // ここから先は静的表示（ポップ演出は再生しない）
@@ -1341,7 +1356,7 @@ function buildSteps(){
     const destFontSize = isAnsSub ? 13 : 19;
     p.hissanSplit={raw:jRaw,colX:HJX,destX,destY,destFontSize,idSuffix:'J'};
     p.t.juuAns={count:jAns,alpha:1,hl:null};
-    p.t.hyakuAns={count:1,alpha:1,hl:'#e74c3c'};
+    p.t.hyakuAns={count:0,alpha:1,hl:null};
     p.t.markH={show:true,alpha:1}; // くり上がりは、まだ使われていないのでしっかり表示
     p.anim='carry-j';
     list.push(p);
@@ -1370,7 +1385,7 @@ function buildSteps(){
     p.title = titleStr;
     p.desc = `<span class="hc">ひゃくのくらい</span>を けいさんします。<br>`
       + descMiddle
-      +(hasCarryH?`<br>10より おおきいので <span class="cc">くり上がり</span> があります。`:'');
+      +(hasCarryH?`<br>10以上なので <span class="cc">くり上がり</span> があります。`:'');
     p.h.hlJuu=false;p.h.hlHyaku=true;p.h.hlColJuu=false;p.h.hlColHyaku=true;
     if(hasCarryH&&has4)p.h.showAnsHTemp=true; else p.h.showAnsH=true;
     p.h.carryHPop=false; // 十→百のポップ演出はここで終了（数字「1」自体は表示し続ける）
@@ -1430,7 +1445,7 @@ function buildSteps(){
     const parts=[];
     if(has4) parts.push(`<span class="sc">せんのくらい ${sAns}</span>`);
     if(has3) parts.push(`<span class="hc">ひゃくのくらい ${hAns}</span>`);
-    parts.push(`<span class="jc">じゅうのくらい ${jAns}</span>`);
+    if(has2)parts.push(`<span class="jc">じゅうのくらい ${jAns}</span>`);
     parts.push(`<span class="ic">いちのくらい ${iAns}</span>`);
     p.desc=parts.join('、')+`<br><span class="ac">${numA} ＋ ${numB} ＝ ${ans}</span>`;
     p.h.hlJuu=false;p.h.hlHyaku=false;p.h.ansBox=true;
@@ -1441,6 +1456,38 @@ function buildSteps(){
     list.push(p);
   }
 
+  // 同じ問題・同じ3つの説明段階を使い、書く順番だけを変える。
+  // 計算（式と図のみ）→ くり上がりの1を書く → のこりの答えを書く。
+  if(CARRY_WRITE_MODE==='direct'){
+    const info={
+      I:{answer:'showAnsI',temp:'showAnsITemp',carry:'showCarryJ',place:'いち',next:'じゅう',cls:'ic',nextCls:'jc',raw:iSum,rest:iAns},
+      J:{answer:'showAnsJ',temp:'showAnsJTemp',carry:'showCarryH',place:'じゅう',next:'ひゃく',cls:'jc',nextCls:'hc',raw:jRaw,rest:jAns},
+      H:{answer:'showAnsH',temp:'showAnsHTemp',carry:'showCarryS',place:'ひゃく',next:'せん',cls:'hc',nextCls:'sc',raw:hRaw,rest:hAns}
+    };
+    for(let i=2;i<list.length;i++){
+      const remaining=list[i],split=remaining.hissanSplit;
+      if(!split)continue;
+      const q=info[split.idSuffix],calc=list[i-2],carry=list[i-1];
+      calc.h[q.temp]=false;
+      carry.h=cloneState(remaining.h);
+      carry.h[q.answer]=false;carry.h[q.temp]=false;carry.h[q.carry]=true;
+      carry.h.carryJPop=false;carry.h.carryHPop=false;
+      carry.t=cloneState(remaining.t);
+      carry.anim=remaining.anim;
+      carry.title=`先に ${q.next}のくらいに 小さい1を書く`;
+      carry.desc=`<span class="${q.cls}">${q.raw}</span> は 10 と ${q.rest} に わけられます。<br><span class="cc">10の まとまりを ${q.next}のくらいに くり上げて、小さい1を書きます。</span>`;
+      remaining.h[q.temp]=false;remaining.h[q.carry]=true;
+      remaining.h.carryJPop=false;remaining.h.carryHPop=false;
+      remaining.title=`${q.place}のくらいに ${q.rest} を書く`;
+      remaining.desc=`のこりは <span class="${q.cls}">${q.rest}</span> です。<br><span class="${q.cls}">${q.place}のくらい</span>の こたえのマスに ${q.rest} を書きます。`;
+      remaining.hissanSplit=null;remaining.anim=null;
+      if(split.idSuffix==='H'){
+        carry.h.showAnsS=false;remaining.h.showAnsS=false;
+        carry.t.markS={show:true,alpha:1};remaining.t.markS={show:true,alpha:1};
+        for(let j=i+1;j<list.length;j++)list[j].h.showCarryS=true;
+      }
+    }
+  }
   return list;
 }
 
@@ -1480,10 +1527,16 @@ function paintTiles(ts){
 // ステップを進めてもanim-layerがクリアされても消えずに残り続ける。
 // くり上がった直後はしっかり表示（alpha:1）、下の段の計算に使われた後は
 // 半透明（alpha:.35）になり、そのまま手順の最後まで残る。
+function carrySenPosition(){return CARRY_WRITE_MODE==='direct'&&CARRY_POS_MODE==='ans-sub'?ansTopRight('sen'):aboveHdr('hdr-sen');}
 function drawHeaderMarks(ts){
   const layer=document.getElementById('mark-layer');
   layer.innerHTML='';
   const isAnsSub = (CARRY_POS_MODE === 'ans-sub');
+  if(ts.markS?.show){
+    const pos=carrySenPosition();
+    if(DISPLAY_MODE==='card')drawCardSingle(mk('g',{},layer),pos.x,pos.y,'sen',1,ts.markS.alpha,'#e74c3c');
+    else drawSenScaled(mk('g',{},layer),pos.x,pos.y,getSenScale(),ts.markS.alpha,'#e74c3c');
+  }
   if(DISPLAY_MODE==='card'){
     if(ts.markJ&&ts.markJ.show){
       const pos=isAnsSub ? ansTopRight('juu') : aboveHdr('hdr-juu');
@@ -1685,7 +1738,7 @@ function runAnimCard(animType,n,layer,onDone){
     document.getElementById('row-ans').style.display='table-row';
     const svgSenAns=document.getElementById('svg-sen-ans');
     svgSenAns.innerHTML='';
-    const src=aboveHdr('hdr-sen');
+    const src=carrySenPosition();
     const cx=vbW('svg-sen-ans')/2, cy=120/2;
     const dest=svgToLayer(svgSenAns,cx,cy);
     layer.innerHTML='';
@@ -2079,7 +2132,7 @@ function runAnim(animType,prevState,nextState,onDone){
     const pos10=allPos.slice(0,10);
     const posR=allPos.slice(10);
     const src10=pos10.map(p=>svgToLayer(svgHAns,p.x,p.y));
-    const dest=aboveHdr('hdr-sen');
+    const dest=carrySenPosition();
     const srcCx=src10.reduce((s,p)=>s+p.x,0)/10;
     const srcCy=src10.reduce((s,p)=>s+p.y,0)/10;
 
@@ -2146,7 +2199,7 @@ function runAnim(animType,prevState,nextState,onDone){
     document.getElementById('row-ans').style.display='table-row';
     const svgSenAns=document.getElementById('svg-sen-ans');
     svgSenAns.innerHTML='';
-    const src=aboveHdr('hdr-sen');
+    const src=carrySenPosition();
     const senSc=getSenScale();
     const cx=vbW('svg-sen-ans')/2, cy=120/2;
     const dest=svgToLayer(svgSenAns,cx,cy);
@@ -2216,6 +2269,9 @@ function updateLayout(){
   const jRaw=aJ+bJ+(hasCarryI?1:0);
   const hasCarryJ=(jRaw>=10);
   const hRaw=aH+bH+(hasCarryJ?1:0);
+  // くり上がりタイルが入力欄に重ならないよう、必要な問題だけ表示領域を確保。
+  const topCarry=(CARRY_POS_MODE==='top'&&(hasCarryI||hasCarryJ||has4))||(has4&&CARRY_WRITE_MODE==='split');
+  document.getElementById('tile-area').style.paddingTop=topCarry?(has4?'76px':'55px'):'0px';
   const maxJuuCount=Math.max(aJ,bJ,jRaw,1);
   const maxHyakuCount=Math.max(aH,bH,hRaw,1);
 
@@ -2506,13 +2562,15 @@ function relayoutResponsiveCanvas(){
 // 完了後に最終形を描き、なければ即座に最終形を描く。どちらの場合もonDoneを呼ぶ。
 function runHissanSide(step,prevH,onDone){
   const hissanSvg=document.getElementById('hissan-svg');
-  if(step.hissanSplit){
+  if(step.hissanSplit&&!pencil.enabled()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     drawHissan(hissanSvg,prevH); // くり上がり前（2桁の生の合計）をまず描く
     runHissanCarrySplit(hissanSvg,step.hissanSplit,()=>{drawHissan(hissanSvg,step.h);onDone();});
   } else {
     const before=pencil.snapshot(hissanSvg);
     drawHissan(hissanSvg,step.h);
-    pencil.animate(hissanSvg,before,{done:onDone});
+    const col=step.h.hlColIchi?HIX:step.h.hlColJuu?HJX:step.h.hlColHyaku?H2X:null;
+    const refs=col===null?[]:[...hissanSvg.querySelectorAll(':scope > text')].filter(t=>+t.getAttribute('x')===col&&[HROW1_Y,HROW2_Y].includes(+t.getAttribute('y')));
+    pencil.animate(hissanSvg,before,{done:onDone,refs});
   }
 }
 
@@ -2524,7 +2582,7 @@ function runTileSide(step,prevT,onDone){
     onDone();
     return;
   }
-  paintTiles(prevT);
+  if(step.anim==='sen-calc'&&prevT.markS?.show){const t=cloneState(prevT);t.markS.show=false;paintTiles(t);}else paintTiles(prevT);
   runAnim(step.anim,prevT,step.t,()=>{
     // carry-i後はjuuAnsを空にする（layerに棒がある）
     if(step.anim==='carry-i'){
@@ -2543,6 +2601,7 @@ function runTileSide(step,prevT,onDone){
     } else {
       paintTiles(step.t);
     }
+    if(step.anim==='carry-i'||step.anim==='carry-j'||(step.anim==='carry-h'&&step.t.markS?.show))document.getElementById('anim-layer').innerHTML='';
     onDone();
   });
 }
@@ -2608,6 +2667,13 @@ function goStep(dir){
 }
 
 // くり上がり位置（補助計算の位置）の切り替え
+function setCarryWriteMode(mode){
+  if(animBusy||!['split','direct'].includes(mode)||mode===CARRY_WRITE_MODE)return;
+  cancelAnim();CARRY_WRITE_MODE=mode;
+  try{localStorage.setItem('tashizan_carry_write',mode);}catch(e){}
+  syncSettingsUI();document.getElementById('anim-layer').innerHTML='';
+  steps=buildSteps();stepIdx=Math.min(stepIdx,steps.length-1);updateLayout();updateUI(true);
+}
 function setCarryPosMode(mode){
   if(animBusy||mode===CARRY_POS_MODE)return;
   cancelAnim();
@@ -2643,6 +2709,7 @@ function onModalOverlayClick(e){
 // 設定UIの選択状態を現在の変数に同期する
 function syncSettingsUI(){
   const isTop = (CARRY_POS_MODE === 'top');
+  for(const mode of ['split','direct']){const b=document.getElementById('carry-write-'+mode);b.classList.toggle('active',CARRY_WRITE_MODE===mode);b.setAttribute('aria-pressed',String(CARRY_WRITE_MODE===mode));}
   document.getElementById('carry-pos-top').classList.toggle('active', isTop);
   document.getElementById('carry-pos-ans').classList.toggle('active', !isTop);
 
@@ -2706,10 +2773,12 @@ function setProblem(a,b){
 }
 
 function generateFromInput(){
-  const va=parseInt(document.getElementById('inp-a').value);
-  const vb=parseInt(document.getElementById('inp-b').value);
+  if(animBusy)return;
+  const aText=document.getElementById('inp-a').value,bText=document.getElementById('inp-b').value;
+  const va=/^\d{1,3}$/.test(aText)?Number(aText):NaN;
+  const vb=/^\d{1,3}$/.test(bText)?Number(bText):NaN;
   const err=document.getElementById('err-msg');
-  if(!Number.isInteger(va)||!Number.isInteger(vb)||va<1||va>999||vb<1||vb>999){
+  if(!Number.isInteger(va)||!Number.isInteger(vb)||va<0||va>999||vb<0||vb>999){
     err.style.display='block';setTimeout(()=>err.style.display='none',2500);return;
   }
   err.style.display='none';
@@ -2734,8 +2803,9 @@ document.addEventListener('keydown',e=>{
     closeSettingsModal();
     return;
   }
+  if(document.getElementById('settings-modal').classList.contains('open'))return;
   if(e.key==='Enter'){
-    if(inTextField)return; // 入力欄内のEnterは各入力欄のリスナーに任せる
+    if(inTextField||tag==='BUTTON')return; // 入力欄内のEnterは各入力欄のリスナーに任せる
     e.preventDefault();
     if(!document.getElementById('btn-next').disabled)goStep(1);
     return;
