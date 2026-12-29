@@ -355,7 +355,7 @@ html.embed .app-header,html.embed .input-area{display:none !important;}
 
 <script src="js/pencil-strokes.js?v=a814b4f01ec0"></script>
 <script src="js/pencil-sounds.js?v=982424032215"></script>
-<script src="js/pencil-ink.js?v=d0d09ab0ec07"></script>
+<script src="js/pencil-ink.js?v=a08f41a49eba"></script>
 <script>
 // ============================================================
 // SVG ユーティリティ
@@ -796,9 +796,9 @@ function drawHissan(svgEl,state){
   // （1つの位には1つの数字しか入らないことを視覚的に示すため、わざと桁の幅から
   //  はみ出すように見せる。後でくり上がりアニメーションがこれを2つに割る）
   function tempPair(raw,cx,id){
-    const tens=Math.floor(raw/10),ones=raw%10,off=11;
+    const tens=Math.floor(raw/10),ones=raw%10,off=22;
     const t1=txt(String(tens),cx-off,HROW3_Y,34,'bold','#1a7f37');t1.id=id+'-tens';t1.setAttribute('data-ink-temporary','true');
-    const t2=txt(String(ones),cx+off,HROW3_Y,34,'bold','#1a7f37');t2.id=id+'-ones';t2.setAttribute('data-ink-temporary','true');
+    const t2=txt(String(ones),cx,HROW3_Y,34,'bold','#1a7f37');t2.id=id+'-ones';
   }
   if(S.showAnsITemp) tempPair(S.iSum,HIX,'hs-ansI');
   else if(S.showAnsI) txt(S.iAns,HIX,HROW3_Y,34,'bold','#1a7f37');
@@ -813,6 +813,16 @@ function drawHissan(svgEl,state){
     const bx=S.has4?16:(S.has3?54:(S.has2?92:130));
     mk('rect',{x:bx+1,y:HLINE_Y+1,width:168-bx-2,height:HG-2,
       fill:'none',stroke:'#1a7f37','stroke-width':2.5,rx:6},svgEl);
+  }
+  for(const t of svgEl.querySelectorAll(':scope > text')){
+    if(!/^\d+$/.test(t.textContent))continue;
+    const x=+t.getAttribute('x'),y=+t.getAttribute('y');
+    for(const [k,c] of [['I',HIX],['J',HJX],['H',H2X],['S',HSX]]){
+      if(t.id==='hs-carry'+k){t.dataset.inkRef='carry:'+k;break;}
+      if(x===c&&y===HROW1_Y){t.dataset.inkRef='a:'+k;break;}
+      if(x===c&&y===HROW2_Y){t.dataset.inkRef='b:'+k;break;}
+      if(x===c&&y===HROW3_Y){t.dataset.inkRef='answer:'+k;break;}
+    }
   }
 }
 
@@ -839,7 +849,7 @@ function vbH(id){
 // renderSticksと、くり上がりアニメーション側で同じ式を使うことで、見た目の食い違いを防ぐ。
 const STICK_W=U+1, STICK_GAP=5, STICK_GROUP_GAP=16;
 function stickLayout(count){
-  const xs=[0];
+  const xs=count>0?[0]:[];
   for(let i=1;i<count;i++){
     const g=(i%5===0)?STICK_GROUP_GAP:STICK_GAP;
     xs.push(xs[i-1]+STICK_W+g);
@@ -867,13 +877,13 @@ function tween(ms,onFrame,onDone){
 function runHissanCarrySplit(svgEl,spec,onDone){
   const{raw,colX,destX,destY,idSuffix}=spec;
   const destFontSize=spec.destFontSize||19, destColor=spec.destColor||'#e74c3c';
-  const off=11;
+  const off=22;
   const tEl=document.getElementById('hs-ans'+idSuffix+'-tens');
   const oEl=document.getElementById('hs-ans'+idSuffix+'-ones');
   if(!tEl||!oEl){onDone();return;}
   tween(480,t=>{
     // 1の位（残る数字）はわずかに中央へ寄るだけ
-    oEl.setAttribute('x',String((colX+off)+(colX-(colX+off))*t));
+    oEl.setAttribute('x',String(colX));
     // くり上がる数字は、目的地へ移動しながら大きさ・色が変わる
     const x=(colX-off)+(destX-(colX-off))*t;
     const y=HROW3_Y+(destY-HROW3_Y)*t;
@@ -1038,7 +1048,7 @@ function speakStep(descHtml){
 }
 
 function toggleVoice(){
-  voiceOn=!voiceOn;
+  voiceOn=!voiceOn;if(!voiceOn)HissanPencil.cancelNarration();
   const btn=document.getElementById('btn-voice');
   btn.classList.toggle('off',!voiceOn);
   if(voiceOn){
@@ -2560,7 +2570,24 @@ function relayoutResponsiveCanvas(){
 
 // 筆算側の1ステップ分を実行する。くり上がり分割アニメがあればそれを再生して
 // 完了後に最終形を描き、なければ即座に最終形を描く。どちらの場合もonDoneを呼ぶ。
-function runHissanSide(step,prevH,onDone){
+function additionInkGroups(step,prev){
+  // In carry-first and the ordinary learning method, the written equation
+  // always reads operands in the order displayed for the selected carry position.
+  const map={'ichi-calc':'I','juu-calc':'J','hyaku-calc':'H'},k=map[step.anim];
+  if(k){
+    const groups=[['a:'+k],['b:'+k]];
+    if((k==='J'&&prev.showCarryJ)||(k==='H'&&prev.showCarryH)){
+      if(CARRY_POS_MODE==='ans-sub')groups.push(['carry:'+k]);
+      else groups.unshift(['carry:'+k]);
+    }
+    return groups;
+  }
+  if(step.anim==='sen-calc'&&prev.showCarryS)return [['carry:S']];
+  return [];
+}
+function additionInkNodes(svg,groups){return groups.map(group=>group.flatMap(role=>{const n=svg.querySelector('[data-ink-ref="'+role+'"]');return n?[n]:[];}));}
+function hasSpokenEquation(text){return /\d+(?:\s*[＋+－−×÷-]\s*\d+)+/.test(String(text).replace(/<[^>]+>/g,''));}
+function runHissanSide(step,prevH,onDone,deferSpeech=false){
   const hissanSvg=document.getElementById('hissan-svg');
   if(step.hissanSplit&&!pencil.enabled()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     drawHissan(hissanSvg,prevH); // くり上がり前（2桁の生の合計）をまず描く
@@ -2568,9 +2595,10 @@ function runHissanSide(step,prevH,onDone){
   } else {
     const before=pencil.snapshot(hissanSvg);
     drawHissan(hissanSvg,step.h);
-    const col=step.h.hlColIchi?HIX:step.h.hlColJuu?HJX:step.h.hlColHyaku?H2X:null;
-    const refs=col===null?[]:[...hissanSvg.querySelectorAll(':scope > text')].filter(t=>+t.getAttribute('x')===col&&[HROW1_Y,HROW2_Y].includes(+t.getAttribute('y')));
-    pencil.animate(hissanSvg,before,{done:onDone,refs});
+    const groups=additionInkNodes(hissanSvg,additionInkGroups(step,prevH));
+    const narration=deferSpeech&&voiceOn&&pencil.enabled()?HissanPencil.equationNarration({html:step.desc,groups,convert:toSpeechText,enabled:true}):null;
+    if(deferSpeech&&!narration)speakStep(step.desc);
+    pencil.animate(hissanSvg,before,{done:onDone,refs:narration?.refs||groups.flat(),autoRefs:false,narration});
   }
 }
 
@@ -2607,13 +2635,15 @@ function runTileSide(step,prevT,onDone){
 }
 
 function updateUI(skipAnim){
-  pencil.finish(false);
+  pencil.finish(false);HissanPencil.cancelNarration();
   const step=steps[stepIdx];
   const total=steps.length;
   document.getElementById('step-num').textContent=stepIdx+1;
   document.getElementById('step-title-text').innerHTML=step.title;
   document.getElementById('step-desc').innerHTML=step.desc;
-  speakStep(step.desc);
+  const previous=stepIdx>0?steps[stepIdx-1].h:step.h;
+  const deferSpeech=!skipAnim&&voiceOn&&pencil.enabled()&&additionInkGroups(step,previous).length>0&&hasSpokenEquation(step.desc);
+  if(deferSpeech)window.speechSynthesis?.cancel();else speakStep(step.desc);
   document.getElementById('step-ind').textContent=`${stepIdx+1} / ${total}`;
 
   const prevH=stepIdx>0?steps[stepIdx-1].h:step.h;
@@ -2640,18 +2670,18 @@ function updateUI(skipAnim){
   if(TIMING_MODE==='tile-first'){
     // 図解が終わってから一呼吸おいて筆算
     runTileSide(step,prevT,()=>{
-      setTimeout(()=>{runHissanSide(step,prevH,finish);},SEQ_GAP_MS);
+      setTimeout(()=>{runHissanSide(step,prevH,finish,deferSpeech);},SEQ_GAP_MS);
     });
   } else if(TIMING_MODE==='hissan-first'){
     // 筆算が終わってから一呼吸おいて図解
     runHissanSide(step,prevH,()=>{
       setTimeout(()=>{runTileSide(step,prevT,finish);},SEQ_GAP_MS);
-    });
+    },deferSpeech);
   } else {
     // sync：両方を同時に開始（従来どおり、間は入れない）
     let doneCount=0;
     function onOneDone(){doneCount++;if(doneCount>=2)finish();}
-    runHissanSide(step,prevH,onOneDone);
+    runHissanSide(step,prevH,onOneDone,deferSpeech);
     runTileSide(step,prevT,onOneDone);
   }
 }

@@ -404,9 +404,9 @@ html.embed .app-header,html.embed .input-area{display:none !important;}
 </div>
 </div>
 
-<script src="js/pencil-strokes.js"></script>
-<script src="js/pencil-sounds.js"></script>
-<script src="js/pencil-ink.js"></script>
+<script src="js/pencil-strokes.js?v=a814b4f01ec0"></script>
+<script src="js/pencil-sounds.js?v=982424032215"></script>
+<script src="js/pencil-ink.js?v=a08f41a49eba"></script>
 <script>
 // ============================================================
 // SVG ユーティリティ
@@ -1102,7 +1102,9 @@ function drawHissan(svgEl,state){
 
     // 百の位への繰り下がり補助計算（千から借りてきた直後）
     if(S.showBridge1000){
-      if(!isSmall1){
+      if(isSmall1){
+        const ct=txt('1',H2X-14,HROW1_Y-12,18,'bold','#e35d3a');if(S.bridge1000Pop)ct.setAttribute('class','pop-in');
+      }else{
         const ct=mk('text',{x:H2X,y:HBORROW_Y,'font-size':17,'font-weight':'bold',fill:'#e35d3a','text-anchor':'middle','font-family':'Noto Sans JP,sans-serif'},svgEl);
         ct.textContent='10';
         if(S.bridge1000Pop)ct.setAttribute('class','pop-in');
@@ -1123,10 +1125,10 @@ function drawHissan(svgEl,state){
           if(S.borrowHPop)ct.setAttribute('class','pop-in');
         } else {
           // 上に10を書く方式：赤字10に斜線を引き、その上に9を書く
-          const ct10=mk('text',{x:H2X,y:HROW1_Y-26,'font-size':17,'font-weight':'bold',fill:'#e35d3a','text-anchor':'middle','font-family':'Noto Sans JP,sans-serif'},svgEl);
+          const ct10=mk('text',{x:H2X,y:HBORROW_Y,'font-size':17,'font-weight':'bold',fill:'#e35d3a','text-anchor':'middle','font-family':'Noto Sans JP,sans-serif'},svgEl);
           ct10.textContent=S.hDisplayOverride;
-          mk('line',{x1:H2X-12,y1:HROW1_Y-36,x2:H2X+12,y2:HROW1_Y-14,stroke:'#e35d3a','stroke-width':1.6},svgEl);
-          const ct=mk('text',{x:H2X,y:HBORROW_Y,'font-size':17,'font-weight':'bold',fill:'#e35d3a','text-anchor':'middle','font-family':'Noto Sans JP,sans-serif'},svgEl);
+          mk('line',{x1:H2X-12,y1:HBORROW_Y-10,x2:H2X+12,y2:HBORROW_Y+4,stroke:'#e35d3a','stroke-width':1.6},svgEl);
+          const ct=mk('text',{x:H2X,y:HROW1_Y-26,'font-size':17,'font-weight':'bold',fill:'#e35d3a','text-anchor':'middle','font-family':'Noto Sans JP,sans-serif'},svgEl);
           ct.textContent=S.hAfterBorrow;
           if(S.borrowHPop)ct.setAttribute('class','pop-in');
         }
@@ -1203,7 +1205,7 @@ function drawHissan(svgEl,state){
   }
 
   // 十の位への繰り下がり補助計算（百の位から借りてきた「10」または「1」）
-  if(S.showBridge100 && !(isCollective && isCascadeActive)){
+  if(S.showBridge100 && (!(isCollective && isCascadeActive)||isCascadeForJ)){
     if(isSmall1){
       if(S.borrowFromJ){
         // 十の位が既に斜線されて上に数字(1等)がある場合：その数字の左上に小さく1を添える
@@ -1248,16 +1250,15 @@ function drawHissan(svgEl,state){
     const ly0=HBORROW_Y-9, ly1=HROW2_Y-6;
     const annoY=HROW1_Y-18;
     if(S_line){
-      const g=mk('g',{},svgEl);
-      // 「10」→右→下→左、で コの字 を作り、ひく数の右側まで戻す
-      mk('path',{d:`M ${lx0} ${ly0} L ${lx1} ${ly0} L ${lx1} ${ly1} L ${lx0} ${ly1}`,
-        fill:'none',stroke:BRG_COLOR,'stroke-width':1.6},g);
-      if(S_linePop)g.setAttribute('class','pop-in');
+      // 筆算と同じ座標の実パスを一筆で書く。鉛筆 OFF の表示形は変えない。
+      const path=mk('path',{d:`M ${lx0} ${ly0} L ${lx1} ${ly0} L ${lx1} ${ly1} L ${lx0} ${ly1}`,
+        fill:'none',stroke:BRG_COLOR,'stroke-width':1.6,'data-ink-writing':'bridge','data-bridge-column':colX===HIX?'I':'J'},svgEl);
+      if(S_linePop)path.setAttribute('class','pop-in');
     }
     if(S_ans){
       const ct=mk('text',{x:colX+27,y:annoY,'font-size':14,'font-weight':'bold',
         fill:BRG_COLOR,'text-anchor':'middle','font-family':'Noto Sans JP,sans-serif'},svgEl);
-      ct.textContent=ansVal;
+      ct.textContent=ansVal;ct.dataset.inkRef='bridgeAns:'+(colX===HIX?'I':'J');
       if(S_ansPop)ct.setAttribute('class','pop-in');
     }
     if(S_plus){
@@ -1287,6 +1288,23 @@ function drawHissan(svgEl,state){
     const bx=S.has3?54:92;
     mk('rect',{x:bx+1,y:HLINE_Y+1,width:168-bx-2,height:HG-2,
       fill:'none',stroke:'#1a7f37','stroke-width':2.5,rx:6},svgEl);
+  }
+  // マスの座標とその状態を識別する。これを読むだけで近くの数字を推測しない。
+  for(const t of svgEl.querySelectorAll(':scope > text')){
+    if(t.dataset.inkRef||!/^\d+$/.test(t.textContent))continue;
+    const x=+t.getAttribute('x'),y=+t.getAttribute('y'),color=t.getAttribute('fill');
+    for(const [place,c] of [['I',HIX],['J',HJX],['H',H2X],['S',HSX]]){
+      if(x===c&&y===HROW1_Y){t.dataset.inkRef='a:'+place;break;}
+      if(x===c&&y===HROW2_Y){t.dataset.inkRef='b:'+place;break;}
+      if(x===c&&y===HROW3_Y){t.dataset.inkRef='answer:'+place;break;}
+      if((color==='#e35d3a'||color==='#bbb')&&y<HROW1_Y&&t.textContent==='1'&&(x===c-14||x===c-11)){t.dataset.inkRef='borrow:'+place;break;}
+      if(color!=='#e35d3a'||y>=HROW1_Y)continue;
+      if(Math.abs(x-c)<=2){
+        if(t.textContent==='10')t.dataset.inkRef=(y===HBORROW_Y?'borrow:':'override:')+place;
+        else t.dataset.inkRef='adjusted:'+place;
+        break;
+      }
+    }
   }
 }
 
@@ -1522,7 +1540,7 @@ function speakStep(descHtml){
 }
 
 function toggleVoice(){
-  voiceOn=!voiceOn;
+  voiceOn=!voiceOn;if(!voiceOn)HissanPencil.cancelNarration();
   const btn=document.getElementById('btn-voice');
   btn.classList.toggle('off',!voiceOn);
   if(voiceOn){
@@ -2285,7 +2303,7 @@ function buildSteps(){
         +`こたえに 書きます。<br><span class="hc">こたえ：${hAns}</span>`;
     }
     // せんのくらいの補助計算（黒字1に斜線＋赤字0）は、最後まで表示したままにする。
-    p.h.borrowSPop=false;p.h.hlSen=false;p.h.showBridge1000=false;
+    p.h.borrowSPop=false;p.h.hlSen=false;if(p.h.borrowFromH)p.h.showBridge1000=false;
     p.h.hlJuu=false;p.h.hlHyaku=true;p.h.showAnsH=true;p.h.showAnsS=has4;
     const hExistingGhost=(needCascadeForI||needBorrowJ)?1:0;
     if(has4){
@@ -4892,11 +4910,64 @@ function relayoutResponsiveCanvas(){
 // JS側で完了を待つ必要がある多段アニメーションではない）。そのため、このアプリでは
 // 常に「即座に最終形を描いてonDone」の分岐のみを通る。prevHは今は使わないが、
 // 将来の拡張やたし算アプリとの対称性のために引数として残す。
-function runHissanSide(step,prevH,onDone){
+// Each group is exactly one mathematical operand (or a semantic reference
+// in a non-equation step). No "closest digit" fallback is allowed here.
+function subtractionInkGroups(step,prev){
+  const h=step.h,anim=step.anim;
+  const a=k=>'a:'+k,b=k=>'b:'+k,borrow=k=>'borrow:'+k,bridge=k=>'bridgeAns:'+k;
+  const effective=(k,state=h)=>{
+    if(k==='J'&&state.borrowFromJ)return ['adjusted:J'];
+    if(k==='H'&&state.borrowFromH)return ['adjusted:H'];
+    if(k==='S'&&state.borrowFromS)return ['adjusted:S'];
+    if(k==='J'&&state.jDisplayOverride!==null)return SUB_NOTATION==='small1'&&CASCADE_MODE!=='collective'?['borrow:J','a:J']:['override:J'];
+    if(k==='H'&&state.hDisplayOverride!==null)return SUB_NOTATION==='small1'&&CASCADE_MODE!=='collective'?['borrow:H','a:H']:['override:H'];
+    return [a(k)];
+  };
+  // In normal written notation a borrowed digit (small 1 or 10) plus the
+  // current digit form one operand. Direct bridge subtraction excludes A.
+  if(h.showBridgeLineI&&!prev.showBridgeLineI||anim==='annihilate-bridge10')return [[borrow('I')],[b('I')]];
+  if(h.showBridgeLineJ&&!prev.showBridgeLineJ||anim==='annihilate-bridge100')return [[borrow('J')],[b('J')]];
+  if(h.showBridgePlusI&&!prev.showBridgePlusI||anim==='bridge-add-remainder')return [[a('I')],[bridge('I')]];
+  if(h.showBridgePlusJ&&!prev.showBridgePlusJ||anim==='bridge-add-remainder-juu')return [effective('J'),[bridge('J')]];
+  if(anim==='annihilate-ichi')return [[a('I')],[b('I')]];
+  if(anim==='annihilate-bridge10-borrowed')return [[borrow('I'),a('I')],[b('I')]];
+  if(anim==='annihilate-juu'||anim==='annihilate-juu-cascade')return [effective('J'),[b('J')]];
+  if(anim==='annihilate-juu-borrowed')return [[borrow('J'),...effective('J')],[b('J')]];
+  if(anim==='annihilate-hyaku'||anim==='annihilate-hyaku-cascade'){
+    const from=h.showBridge1000&&!h.borrowFromH?(SUB_NOTATION==='small1'?[borrow('H'),a('H')]:[borrow('H')]):effective('H');
+    return h.showBH&&h.bH>0?[from,[b('H')]]:[from];
+  }
+  if(anim==='borrow-s-to-h-move'){
+    const groups=[[a('S')],[a('H')]];
+    if(CASCADE_MODE==='collective'&&h.aH===0&&h.aJ===0&&h.aI<h.bI)groups.push([a('J')]);
+    return groups;
+  }
+  if(anim==='borrow-h-to-j-cascade'||anim==='borrow-h-to-j-move'){
+    const from=prev.showBridge1000&&!prev.borrowFromH?(SUB_NOTATION==='small1'?[borrow('H'),a('H')]:[borrow('H')]):effective('H',prev);
+    return [from,[a('J')]];
+  }
+  if(anim==='borrow-j-to-i')return [effective('J',prev),[a('I')]];
+  if(h.zeroGlowJuu&&!prev.zeroGlowJuu)return [[a('J')]];
+  if(h.zeroGlowHyaku&&!prev.zeroGlowHyaku)return [[a('H')]];
+  if(h.hlIchi&&!prev.hlIchi&&h.aI<h.bI)return [[a('I')],[b('I')]];
+  if(h.hlJuu&&!prev.hlJuu&&!h.showBridge100&&h.jAfterBorrow<h.bJ)return [effective('J'),[b('J')]];
+  return [];
+}
+function subtractionInkNodes(svg,groups){
+  return groups.map(group=>group.flatMap(role=>{
+    const node=svg.querySelector('[data-ink-ref="'+role+'"]');
+    return node?[node]:[];
+  }));
+}
+function hasSpokenEquation(text){return /\d+(?:\s*[＋+－−×÷-]\s*\d+)+/.test(String(text).replace(/<[^>]+>/g,''));}
+function runHissanSide(step,prevH,onDone,deferSpeech=false){
   const svg=document.getElementById('hissan-svg');
   const before=pencil.snapshot(svg);
   drawHissan(svg,step.h);
-  pencil.animate(svg,before,{done:onDone});
+  const groups=subtractionInkNodes(svg,subtractionInkGroups(step,prevH));
+  const narration=deferSpeech&&voiceOn&&pencil.enabled()?HissanPencil.equationNarration({html:step.desc,groups,convert:toSpeechText,enabled:true}):null;
+  if(deferSpeech&&!narration)speakStep(step.desc);
+  pencil.animate(svg,before,{done:onDone,refs:narration?.refs||groups.flat(),autoRefs:false,narration});
 }
 
 // 図解側：step.animがあればrunAnimで再生して完了後に最終状態を描き、
@@ -4915,7 +4986,7 @@ function runTileSide(step,prevT,onDone){
 }
 
 function updateUI(skipAnim){
-  pencil.finish(false);
+  pencil.finish(false);HissanPencil.cancelNarration();
   const step=steps[stepIdx];
   const total=steps.length;
   document.getElementById('step-num').textContent=stepIdx+1;
@@ -4923,7 +4994,9 @@ function updateUI(skipAnim){
   document.getElementById('step-desc').innerHTML=step.desc;
   // 右パネルの倍率は問題生成時に全ステップを測って固定済み。
   // ステップ送りでは倍率・箱の高さを変更しない。
-  speakStep(step.desc);
+  const previous=stepIdx>0?steps[stepIdx-1].h:step.h;
+  const deferSpeech=!skipAnim&&voiceOn&&pencil.enabled()&&subtractionInkGroups(step,previous).length>0&&hasSpokenEquation(step.desc);
+  if(deferSpeech)window.speechSynthesis?.cancel();else speakStep(step.desc);
   document.getElementById('step-ind').textContent=`${stepIdx+1} / ${total}`;
 
   if(skipAnim){
@@ -4954,7 +5027,7 @@ function updateUI(skipAnim){
     runTileSide(step,prevT,()=>{
       breathTimer=setTimeout(()=>{
         breathTimer=null;
-        runHissanSide(step,prevH,finish);
+        runHissanSide(step,prevH,finish,deferSpeech);
       },breathMs);
     });
   } else if(timingMode==='hissan-first'){
@@ -4964,12 +5037,12 @@ function updateUI(skipAnim){
         breathTimer=null;
         runTileSide(step,prevT,finish);
       },breathMs);
-    });
+    },deferSpeech);
   } else {
     // 同時：両方を間を入れずに同時開始
     let doneCount=0;
     function onOneDone(){doneCount++;if(doneCount>=2)finish();}
-    runHissanSide(step,prevH,onOneDone);
+    runHissanSide(step,prevH,onOneDone,deferSpeech);
     runTileSide(step,prevT,onOneDone);
   }
 }

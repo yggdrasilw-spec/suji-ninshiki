@@ -51,7 +51,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+deco
   await click('#btn-next');await p.waitForFunction(()=>!animBusy,null,{timeout:30000});
   // Legacy pencil mode: eraser removes the written temporary 2-digit total, never a sliding text.
   await p.evaluate(()=>{setCarryWriteMode('split');setCarryPosMode('ans-sub');setProblem(999,999);const i=steps.findIndex(s=>s.hissanSplit?.idSuffix==='H');stepIdx=i-1;updateUI(true);});
-  assert.equal(await p.locator('#hissan-svg text[data-ink-temporary]').count(),2);
+  assert.equal(await p.locator('#hissan-svg text[data-ink-temporary]').count(),1);
   await click('#btn-next');await p.waitForSelector('[data-pencil-layer] [data-pencil-eraser]',{state:'visible',timeout:10000});
   await p.screenshot({path:path.join(artifacts,'legacy-eraser-'+width+'.png')});await p.waitForFunction(()=>!animBusy,null,{timeout:30000});
   assert.equal(await p.locator('#hissan-svg text[data-ink-temporary]').count(),0);
