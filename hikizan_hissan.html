@@ -217,6 +217,7 @@ body{background:#f5f0e8;font-family:'Noto Sans JP',sans-serif;position:relative;
 /* 別ウィンドウ（iframe）埋め込み時は入力欄・見出しを隠して解説だけ表示 */
 html.embed .app-header,html.embed .input-area{display:none !important;}
 </style>
+<style>.pencil-toggle{font:700 14px Noto Sans JP,sans-serif;padding:9px 12px;border:1px solid #8fb8c9;border-radius:16px;background:#eaf8ff;color:#193750;cursor:pointer;white-space:nowrap}.pencil-toggle[aria-pressed="false"]{background:#f1f5f9;color:#475569}.pencil-toggle:focus-visible{outline:3px solid #f59e0b}.app-header{position:relative}.app-header [data-edu-feedback]{position:absolute;right:12px;top:50%;transform:translateY(-50%);--edu-icon-target:44px!important}</style>
 </head>
 <body>
 <!-- 設定モーダルダイアログ -->
@@ -227,6 +228,7 @@ html.embed .app-header,html.embed .input-area{display:none !important;}
       <button class="modal-close-btn" onclick="closeSettingsModal()" title="とじる">×</button>
     </div>
     <div class="modal-body">
+      <div class="setting-section"><div class="setting-title">✏ 筆記の見せ方</div><p class="setting-desc">えんぴつで書く／すぐ表示は下のボタンで切り替えできます。</p><button type="button" class="setting-btn" id="writing-sounds" aria-pressed="true">筆記の効果音 ON</button></div>
       <!-- くり下がりの計算方法（補助計算） -->
       <div class="setting-section">
         <div class="setting-title">✏️ くり下がりの計算方法（補助計算）</div>
@@ -398,9 +400,13 @@ html.embed .app-header,html.embed .input-area{display:none !important;}
   <span class="step-indicator" id="step-ind">1 / 1</span>
   <button class="nav-btn next" id="btn-next" onclick="goStep(1)">すすむ ▶</button>
   <button class="voice-btn" id="btn-voice" onclick="toggleVoice()" title="読み上げON/OFF">🔊</button>
+  <button type="button" class="pencil-toggle" id="pencil-mode" aria-pressed="true">✏ えんぴつ ON</button>
 </div>
 </div>
 
+<script src="js/pencil-strokes.js"></script>
+<script src="js/pencil-sounds.js"></script>
+<script src="js/pencil-ink.js"></script>
 <script>
 // ============================================================
 // SVG ユーティリティ
@@ -1435,6 +1441,7 @@ function cloneState(s){return JSON.parse(JSON.stringify(s));}
 // 音声読み上げ（すべての数字・演算記号を日本語の読みに変換してから話す）
 // ============================================================
 let voiceOn=true,ttsWarmedUp=false,currentUtter=null;
+const pencil=HissanPencil.create({button:document.getElementById('pencil-mode'),soundButton:document.getElementById('writing-sounds'),storageKey:'hikizan_pencil',quiet:()=>voiceOn});
 
 // 0〜9999の整数を日本語の読み（ひらがな）に変換する
 function numToYomi(n){
@@ -4886,8 +4893,10 @@ function relayoutResponsiveCanvas(){
 // 常に「即座に最終形を描いてonDone」の分岐のみを通る。prevHは今は使わないが、
 // 将来の拡張やたし算アプリとの対称性のために引数として残す。
 function runHissanSide(step,prevH,onDone){
-  drawHissan(document.getElementById('hissan-svg'),step.h);
-  onDone();
+  const svg=document.getElementById('hissan-svg');
+  const before=pencil.snapshot(svg);
+  drawHissan(svg,step.h);
+  pencil.animate(svg,before,{done:onDone});
 }
 
 // 図解側：step.animがあればrunAnimで再生して完了後に最終状態を描き、
@@ -4906,6 +4915,7 @@ function runTileSide(step,prevT,onDone){
 }
 
 function updateUI(skipAnim){
+  pencil.finish(false);
   const step=steps[stepIdx];
   const total=steps.length;
   document.getElementById('step-num').textContent=stepIdx+1;
@@ -5110,6 +5120,7 @@ document.getElementById('inp-b').addEventListener('keydown',e=>{if(e.key==='Ente
 
 // キーボードの矢印キーで「すすむ／もどる」、Escキーで設定モーダルを閉じる
 document.addEventListener('keydown',e=>{
+  if(document.documentElement.hasAttribute('data-edu-feedback-active') || e.target.closest?.('[data-edu-feedback]'))return;
   if(e.key==='Escape'){
     closeSettingsModal();
     return;
