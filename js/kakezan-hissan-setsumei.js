@@ -93,17 +93,20 @@ function buildExpanded(a,b){
  // A short, complete numeric clause begins when the pen actually arrives at that mark.
  // Japanese speech boundary events are not available consistently, so each operand clause
  // has its own utterance. The existing screen narration stays unchanged.
- function sayPart(text,version,run){return new Promise(resolve=>{if(!voice||epoch!==version||speechRun!==run||speechFailedRun===run){resolve();return}let u,done=false;const finish=()=>{if(done)return;done=true;clearTimeout(speechTimer);if(settleSpeech===finish)settleSpeech=null;if(utter===u)utter=null;resolve()};settleSpeech=finish;try{u=new SpeechSynthesisUtterance(speechText(text));u.lang='ja-JP';u.rate=.9;utter=u;u.onend=finish;u.onerror=()=>{if(speechRun===run)speechFailedRun=run;finish()};u.onstart=()=>{if(epoch!==version||speechRun!==run)finish()};speechTimer=setTimeout(()=>{if(speechRun===run)speechFailedRun=run;if(utter===u){try{speechSynthesis.cancel()}catch{}}finish()},Math.max(6500,4000+text.length*240));speechSynthesis.speak(u)}catch{if(speechRun===run)speechFailedRun=run;finish()}})}
+ function sayPart(text,version,run,onStarted=()=>{}){return new Promise(resolve=>{let started=false;const signalStart=()=>{if(!started){started=true;onStarted()}};if(!voice||epoch!==version||speechRun!==run||speechFailedRun===run){signalStart();resolve();return}let u,done=false;const finish=()=>{if(done)return;done=true;signalStart();clearTimeout(speechTimer);if(settleSpeech===finish)settleSpeech=null;if(utter===u)utter=null;resolve()};settleSpeech=finish;try{u=new SpeechSynthesisUtterance(speechText(text));u.lang='ja-JP';u.rate=.9;utter=u;u.onend=finish;u.onerror=()=>{if(speechRun===run)speechFailedRun=run;finish()};u.onstart=()=>{if(epoch!==version||speechRun!==run)finish();else signalStart()};speechTimer=setTimeout(()=>{if(speechRun===run)speechFailedRun=run;if(utter===u){try{speechSynthesis.cancel()}catch{}}finish()},Math.max(6500,4000+text.length*240));speechSynthesis.speak(u)}catch{if(speechRun===run)speechFailedRun=run;finish()}})}
  function markSpoken(version,run){if(epoch===version&&speechRun===run){spoken=true;queueNext(version)}}
  function speak(text,version){haltSpeech();if(!voice)return;const run=speechRun;spoken=false;sayPart(text,version,run).then(()=>markSpoken(version,run))}
  function narratedStep(step,idx,version){const planned=root.KakezanVoicePlan.plan(model,step,idx),run=speechRun;let cursor=0,chain=Promise.resolve();spoken=false;
   const active=()=>voice&&epoch===version&&speechRun===run;
-  async function take(){const part=planned[cursor++];if(active()&&part)await sayPart(part.text,version,run)}
+  async function take(onStarted){const part=planned[cursor++];if(active()&&part)await sayPart(part.text,version,run,onStarted);else onStarted?.()}
   async function preamble(){while(cursor<planned.length&&!planned[cursor].refs.length&&!planned[cursor].write)await take()}
   async function reference(i,node){const mark=node?.dataset?.markId;if(!active())return;await preamble();if(planned[cursor]?.refs.includes(mark))await take();await preamble()}
   async function drain(){while(cursor<planned.length&&active())await take();markSpoken(version,run)}
   function enqueue(fn){chain=chain.then(()=>active()?fn():undefined).catch(()=>{markSpoken(version,run)});return chain}
-  return{refs:[...new Set(planned.flatMap(part=>part.refs))],narration:{start:()=>enqueue(preamble),ref:(i,node)=>enqueue(()=>reference(i,node)),write:()=>enqueue(drain),finish:()=>enqueue(drain),cancel:()=>{if(active())enqueue(drain)}},fallback:()=>enqueue(drain)};
+  // The shared pencil waits at the stroke start only until the writing clause actually starts.
+  // The remaining words may continue while the digit is drawn, rather than delaying the stroke until speech ends.
+  function beginWriting(){let release;const gate=new Promise(r=>{release=r});chain=chain.then(async()=>{if(!active()||cursor>=planned.length){release();return}await take(release);await drain()}).catch(()=>{release();markSpoken(version,run)});return gate}
+  return{refs:[...new Set(planned.flatMap(part=>part.refs))],narration:{start:()=>enqueue(preamble),ref:(i,node)=>enqueue(()=>reference(i,node)),write:beginWriting,finish:()=>enqueue(drain),cancel:()=>{if(active())enqueue(drain)}},fallback:()=>enqueue(drain)};
  }
  function queueNext(v){clearTimeout(autoTimer);if(!auto||!animationDone||v!==epoch||(!spoken&&voice))return;if(index===model.steps.length-1){setAuto(false);return}autoTimer=setTimeout(()=>{if(v===epoch&&auto)move(1)},1300)}
  function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',String(v));$('auto').textContent=v?'自動を止める':'自動で進む';clearTimeout(autoTimer);if(v)queueNext(epoch)}
