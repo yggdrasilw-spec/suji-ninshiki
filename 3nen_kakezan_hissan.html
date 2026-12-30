@@ -40,7 +40,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #e08a1e}
 .cookie{min-width:3em;white-space:nowrap}
 </style></head><body><div id="app">
 <header><b id="ttl"></b><nav id="nav"></nav><button id="settingsOpen" type="button">⚙ 設定</button>
-<span data-edu-feedback="edu-app-69" data-edu-title="かけ算の筆算⑴ 3年生" data-edu-version="8d1f63b" data-edu-icon-only=""></span>
+<span data-edu-feedback="edu-app-69" data-edu-title="かけ算の筆算⑴ 3年生" data-edu-version="portfolio-review2-030b33f96" data-edu-teacher-review="portfolio-69"></span>
 </header>
 <main><div id="q" class="pn"></div><div id="L"><div id="f" class="pn"></div><div id="e" class="pn"></div></div><div id="g" class="pn"></div><div id="hb"><span class="t" id="tag"></span><div id="h"></div></div><div id="m" class="pn"></div></main>
 <footer><button id="bk" onclick="mv(-1)">← もどる</button><span id="dots"></span><button onclick="say()">📖 よむ</button><button id="sb" onclick="sm()"></button><button id="nx" onclick="mv(1)">つぎへ →</button></footer></div>
@@ -201,11 +201,22 @@ function mv(d){const st=ST[S0];snd(d>0&&I==st.s.length-1?'fan':'tap');if(d>0&&I=
 const DIC=[['一の位','いちのくらい'],['十の位','じゅうのくらい'],['百の位','ひゃくのくらい'],['筆算','ひっさん'],['何十','なんじゅう'],['何百','なんびゃく'],['位','くらい'],['代金','だいきん'],['円','えん'],['倍','ばい'],['式','しき'],['答え','こたえ'],['九九','くく'],['×','かける'],['÷','わる'],['+','たす'],['-','ひく'],['mL','ミリリットル'],['cm','センチメートル'],['＝','は'],['1つ','ひとつ'],['2つ','ふたつ'],['3つ','みっつ'],['4つ','よっつ'],['1こ','いっこ'],['2こ','にこ'],['3こ','さんこ'],['4こ','よんこ'],['5こ','ごこ'],['6こ','ろっこ'],['1箱','ひとはこ'],['2箱','ふたはこ'],['箱','はこ'],['1まい','いちまい'],['先','さき'],['数','かず'],['同じ','おなじ'],['計算','けいさん'],['書','か'],['正方形','せいほうけい'],['分けて','わけて'],['分','ぶん'],['辺','へん'],['長さ','ながさ'],['十','じゅう'],['百','ひゃく'],['一','いち'],['（',''],['）','']];
 function say(){const sp=ST[S0].s[I],e=document.createElement('div');e.innerHTML=sp.t=='練習'?`${sp.s||''} ${sp.q}は いくつ`:sp.h;const u=new SpeechSynthesisUtterance(DIC.reduce((s,[a,b])=>s.split(a).join(b),e.textContent));u.lang='ja-JP';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}
 $('#g').addEventListener('input',e=>{if(e.target.classList.contains('ci')){const v=nz(e.target.value).trim();if(/^\d$/.test(v))gk(v);else if(v)e.target.value=''}});
-document.addEventListener('keydown',e=>{if(e.isComposing||document.querySelector('dialog[open]'))return;const t=e.target,i=t.tagName=='INPUT',nx=$('#nx'),bk=$('#bk'),free=!(i&&t.value&&!ok);
+document.addEventListener('keydown',e=>{if(e.isComposing||document.querySelector('dialog[open]')||document.documentElement.hasAttribute('data-edu-feedback-active')||e.target.closest?.('[data-edu-feedback]'))return;const t=e.target,i=t.tagName=='INPUT',nx=$('#nx'),bk=$('#bk'),free=!(i&&t.value&&!ok);
 if(e.key=='Enter'){if(P&&P.mode==='triple'&&i){e.preventDefault();ok?mv(1):checkTriple();}else if(t.id=='in')ok?mv(1):chk();else if(i)ok?mv(1):gk(nz(t.value).trim());else if(t.tagName!='BUTTON'&&!nx.disabled)mv(1)}
 else if(e.key=='ArrowRight'&&free&&!nx.disabled)mv(1);
 else if(e.key=='ArrowLeft'&&free&&!bk.disabled)mv(-1)});
 sb();R();
+</script>
+<script data-edu-teacher-adapter>
+// edu-teacher-adapter:begin
+window.eduTeacherContext = () => {
+  const unit = typeof ST !== 'undefined' && ST[S0] ? 'lesson-' + (S0 + 1) : undefined;
+  const unitId = typeof unit === "string" && /^lesson-(?:[1-9]|1[0-9]|20)$/.test(unit) ? unit : undefined;
+  const step = typeof ST !== 'undefined' && ST[S0]?.s[I] ? 'part-' + (I + 1) : undefined;
+  const stepId = typeof step === "string" && /^part-(?:[1-9]|[1-4][0-9]|50)$/.test(step) ? step : undefined;
+  return {state: "explanation", unit: unitId, step: stepId};
+};
+// edu-teacher-adapter:end
 </script>
 <script type="module" data-edu-feedback-loader src="https://yggdrasilw-spec.github.io/sonohoka/edu-feedback/v1/feedback.mjs"></script>
 </body></html>

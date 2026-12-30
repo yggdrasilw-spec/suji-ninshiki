@@ -1242,7 +1242,7 @@
 <div id="app">
   <header class="top">
     <h1>わり算れんしゅう
-<span data-edu-feedback="edu-app-52" data-edu-title="わり算れんしゅう ヒントつき もんだいしゅう" data-edu-version="8d1f63b" data-edu-icon-only=""></span>
+<span data-edu-feedback="edu-app-52" data-edu-title="わり算れんしゅう ヒントつき もんだいしゅう" data-edu-version="portfolio-review2-030b33f96" data-edu-teacher-review="portfolio-52" data-edu-icon-only=""></span>
 </h1>
 
     <!-- 先生コード接続カード -->
@@ -9238,6 +9238,18 @@ var buttons=Array.from(document.querySelectorAll('[data-level]')),levelOptions=b
 LessonShare.init({id:'warizan-renshu',mount:'#divisionShareSettings',name:'わり算練習',nativeTeacher:true,raid:true,fields:[F('input','入力方法',[['keypad','数字ボタン'],['handwriting','手書き']],function(){return __warizan.handwriting.getMode();},function(v){__warizan.handwriting.setMode(v);}),F('levels','出題するレベル（複数選択可）',levelOptions,function(){return buttons.filter(function(b){return !b.hidden;}).map(function(b){return b.dataset.level;});},function(v){buttons.forEach(function(b){b.hidden=v.indexOf(b.dataset.level)<0;});},true)]});
 
 },0);});
+</script>
+<script data-edu-teacher-adapter>
+// edu-teacher-adapter:begin
+window.eduTeacherContext = () => {
+  const el = selector => document.querySelector(selector);
+  const unit = el('.level-btn')?.getClientRects().length ? 'levels' : 'column-practice';
+  const unitId = ["levels", "column-practice"].includes(unit) ? unit : undefined;
+  const step = el('.step-node.active[data-step]')?.dataset.step;
+  const stepId = ["tateru", "kakeru", "hiku", "orosu"].includes(step) ? step : undefined;
+  return {state: !!step ? "question" : "entry", unit: unitId, step: stepId};
+};
+// edu-teacher-adapter:end
 </script>
 <script type="module" data-edu-feedback-loader src="https://yggdrasilw-spec.github.io/sonohoka/edu-feedback/v1/feedback.mjs"></script>
 </body>
