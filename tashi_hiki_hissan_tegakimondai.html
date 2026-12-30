@@ -1212,9 +1212,7 @@ td.hasValue .ghostDigit { display: none !important; }
 <button type="button" onclick="showPage('raidPage')" >👾 レイド</button>
 </nav>
   <h1>⚙️ 筆算の設定</h1>
-<span data-edu-feedback="edu-app-71" data-edu-title="手書きで足し算・引き算の筆算" data-edu-version="8d1f63b" data-edu-compact=""></span>
-
-  <div class="settingsCard"><h3>📝 出題する問題</h3>
+<div class="settingsCard"><h3>📝 出題する問題</h3>
     <div class="typeBar settingsTypes">
       <label for="probOp">計算の種類</label><select id="probOp" class="typeSelect" onchange="onOpChange()" title="けいさんの しゅるい">
         <option value="add" selected>たし算 ＋</option>
@@ -1276,6 +1274,7 @@ td.hasValue .ghostDigit { display: none !important; }
 <button type="button" onclick="LessonShare.open()">🔗 URL配布</button>
 <button type="button" onclick="showPage('raidPage')" >👾 レイド</button>
 </nav>
+    <span data-edu-feedback="edu-app-71" data-edu-title="手書きで足し算・引き算の筆算" data-edu-version="portfolio-review1-a1085b854" data-edu-teacher-review="portfolio-71" data-edu-compact="" data-edu-icon-only=""></span>
     </div>
   </div>
 
@@ -3063,6 +3062,18 @@ LessonRaid.init({mount:'raidConnectionArea'});
 var oldNext=nextProblemByType; nextProblemByType=function(){oldNext();if(window.TeacherBridge)TeacherBridge.updateProgress({step:(currentOp()==='sub'?'引き算':'足し算')+' '+currentProblem.a+'・'+currentProblem.b,screenId:'practicePage',screenName:'筆算練習'});};
 
 },0);});
+</script>
+<script data-edu-teacher-adapter>
+// edu-teacher-adapter:begin
+window.eduTeacherContext = () => {
+  const el = selector => document.querySelector(selector);
+  const unit = el('.page.active')?.id;
+  const unitId = ["topPage", "practicePage", "resultPage", "raidPage"].includes(unit) ? unit : undefined;
+  const step = typeof currentStep === 'string' ? currentStep : undefined;
+  const stepId = ["ones", "tens", "hundreds", "thousands"].includes(step) ? step : undefined;
+  return {state: el('#practicePage.active') ? "question" : "entry", unit: unitId, step: stepId};
+};
+// edu-teacher-adapter:end
 </script>
 <script type="module" data-edu-feedback-loader src="https://yggdrasilw-spec.github.io/sonohoka/edu-feedback/v1/feedback.mjs"></script>
 </body>

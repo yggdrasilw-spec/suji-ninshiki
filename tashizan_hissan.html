@@ -192,7 +192,7 @@ html.embed .app-header,html.embed .input-area{display:none !important;}
 <body>
 <div id="stage-wrap"><div id="stage">
 <div class="app-header"><h1>たし算の ひっ算</h1>
-<span data-edu-feedback="edu-app-28" data-edu-title="足し算筆算説明アプリ" data-edu-version="8d1f63b" data-edu-icon-only=""></span>
+<span data-edu-feedback="edu-app-28" data-edu-title="足し算筆算説明アプリ" data-edu-version="portfolio-review1-a1085b854" data-edu-teacher-review="portfolio-28" data-edu-icon-only=""></span>
 </div>
 
 <div class="input-area">
@@ -2885,6 +2885,15 @@ if(document.fonts&&document.fonts.ready){
   document.fonts.ready.then(()=>{relayoutResponsiveCanvas();});
 }
 
+</script>
+<script data-edu-teacher-adapter>
+// edu-teacher-adapter:begin
+window.eduTeacherContext = () => {
+  const step = typeof stepIdx === 'number' ? 'step-' + (stepIdx + 1) : undefined;
+  const stepId = typeof step === "string" && /^step-(?:[1-9]|[1-3][0-9]|40)$/.test(step) ? step : undefined;
+  return {state: "explanation", step: stepId};
+};
+// edu-teacher-adapter:end
 </script>
 <script type="module" data-edu-feedback-loader src="https://yggdrasilw-spec.github.io/sonohoka/edu-feedback/v1/feedback.mjs"></script>
 </body>

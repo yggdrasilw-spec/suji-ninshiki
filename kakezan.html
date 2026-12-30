@@ -4019,7 +4019,7 @@ body.handwritingMode .handField.active .handCanvas{
     </div>
   </div>
 
-<span data-edu-feedback="edu-app-6" data-edu-title="かけ算筆算アプリ" data-edu-version="8d1f63b"></span>
+<span data-edu-feedback="edu-app-6" data-edu-title="かけ算筆算アプリ" data-edu-version="portfolio-review1-a1085b854" data-edu-teacher-review="portfolio-6"></span>
 </div>
 
 <!-- ========== チャレンジページ ========== -->
@@ -10860,6 +10860,18 @@ LessonShare.init({id:'kakezan-hissan',name:'かけ算の筆算',mount:'#settings
 },0);});
 </script>
 
+<script data-edu-teacher-adapter>
+// edu-teacher-adapter:begin
+window.eduTeacherContext = () => {
+  const el = selector => document.querySelector(selector);
+  const unit = el('.page.active')?.id;
+  const unitId = ["homePage", "challengePage", "practicePage", "practicePlayPage", "raidSetupPage", "attackSetupPage", "attackPlayPage", "recordPage"].includes(unit) ? unit : undefined;
+  const step = typeof currentStep === 'number' && currentStep > 0 ? 'column-' + currentStep : undefined;
+  const stepId = typeof step === "string" && /^column-(?:[1-9]|1[0-9]|20)$/.test(step) ? step : undefined;
+  return {state: el('#practicePlayPage.active,#attackPlayPage.active') ? "question" : "entry", unit: unitId, step: stepId};
+};
+// edu-teacher-adapter:end
+</script>
 <script type="module" data-edu-feedback-loader src="https://yggdrasilw-spec.github.io/sonohoka/edu-feedback/v1/feedback.mjs"></script>
 </body>
 </html>
